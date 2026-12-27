@@ -70,7 +70,7 @@ static bool check_mddr_ready(void)
     uint16_t ddrc_sr = (uint16_t)(MDDR->core.ddrc.DDRC_SR & 0xFFFFu);
     uint16_t mode_cr = (uint16_t)(MDDR->core.ddrc.MODE_CR & 0xFFFFu);
     uint16_t dll_sr  = (uint16_t)(MDDR->core.phy.MASTER_DLL_SR & 0xFFFFu);
-    uint8_t  op_mode = (uint8_t)(ddrc_sr & 0x07u);
+    uint8_t op_mode = (uint8_t)((ddrc_sr >> 4) & 0x07u);
 
     board_console_write("  MDDR Config Macro : MSS_SYS_MDDR_CONFIG_BY_CORTEX=");
     put_u32(MSS_SYS_MDDR_CONFIG_BY_CORTEX);

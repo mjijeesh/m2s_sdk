@@ -13,6 +13,8 @@ target_include_directories(sdk_board_config INTERFACE
 
 if(SDK_MEMORY STREQUAL "envm")
     set(_LD_FILE "${CMAKE_SOURCE_DIR}/drivers/CMSIS/startup_gcc/debug-in-microsemi-smartfusion2-envm.ld")
+elseif(SDK_MEMORY STREQUAL "ddr")
+    set(_LD_FILE "${CMAKE_SOURCE_DIR}/cmake/execute-in-smartfusion2-ddr.ld")
 else()
     set(_LD_FILE "${CMAKE_SOURCE_DIR}/drivers/CMSIS/startup_gcc/debug-in-microsemi-smartfusion2-esram.ld")
 endif()
@@ -20,3 +22,5 @@ endif()
 target_link_options(sdk_board_config INTERFACE
     -T${_LD_FILE}
 )
+
+

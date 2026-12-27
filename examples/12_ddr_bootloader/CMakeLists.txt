@@ -1,0 +1,9 @@
+sdk_add_example(12_ddr_bootloader
+    SRCS
+        main.c
+        bootloader.c
+    DEVICES
+        dev::ymodem
+        dev::sst26
+        dev::bus
+)

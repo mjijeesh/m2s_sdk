@@ -1,6 +1,6 @@
 # SmartFusion2 Modular Bare-Metal, DDR2 & LVGL v9 SDK
 
-A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS silicon drivers with auto-discovered device modules (`dev::<ctrl>`), four integrated Libero SoC 2025.2 FPGA designs (including **64 MB DDR2 MDDR** and automated `drivers_config` firmware export/sync), **LVGL v9** (`v9.6.x`) GUI middleware via Git submodule, and one-key (`F5`) VS Code **Cortex-Debug** graphical debugging with **xPack GNU Arm Embedded GCC**.
+A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS silicon drivers with auto-discovered device modules (`dev::<ctrl>`), four integrated Libero SoC 2025.2 FPGA designs (including **64 MB DDR2 MDDR** and automated `drivers_config` firmware export/sync), an **eNVM UART/SPI-Flash -> 64 MB DDR2 bootloader**, **LVGL v9** (`v9.6.x`) GUI middleware via Git submodule, and one-key (`F5`) VS Code **Cortex-Debug** graphical debugging with **xPack GNU Arm Embedded GCC**.
 
 ---
 
@@ -30,7 +30,7 @@ git submodule update --init --recursive
 
 ### Option B: Download as a `.zip` Archive from GitHub
 GitHub's **"Download ZIP"** button does **not** bundle external Git submodule contents, so `middleware/lvgl/` will be an empty folder after extracting the archive.
-- **Bare-metal & DDR2 examples (`01_gpio` .. `08_ymodem_flash` and `11_ddr2_memtest`)** have zero external dependencies and build immediately out of the box.
+- **Bare-metal, DDR2 & Bootloader examples (`01_gpio` .. `08_ymodem_flash`, `11_ddr2_memtest`, `12_ddr_bootloader`)** have zero external dependencies and build immediately out of the box.
 - **To enable LVGL v9 examples (`09_lvgl_dashboard` & `10_lvgl_speedometer`)** after extracting a ZIP download, populate `middleware/lvgl` using one of these methods:
   1. Run the built-in Makefile helper (requires `git` on `PATH`):
      ```bash
@@ -78,19 +78,19 @@ Remove-Item "C:\xpack\xpack-arm-gcc.zip"
 
 ---
 
-## 3. Repository Architecture & Example Suite (`01` .. `11`)
+## 3. Repository Architecture & Example Suite (`01` .. `12`)
 
 ```text
 m2s_sdk/
 ├── CMakeLists.txt                   # Root CMake build orchestrator (-std=gnu11 for GCC 15+)
-├── CMakePresets.json                # m2s025-esram (64 KB RAM) & m2s025-envm (256 KB Flash)
-├── Makefile                         # One-line build, flash, FPGA sync & OpenOCD/GDB shortcuts
+├── CMakePresets.json                # m2s025-esram (64 KB), m2s025-envm (256 KB) & m2s025-ddr (64 MB DDR2)
+├── Makefile                         # One-line build, flash, DDR build, FPGA sync & OpenOCD/GDB shortcuts
 ├── .gitmodules                      # Tracks middleware/lvgl Git submodule
 ├── .vscode/                         # Ready-to-use VS Code CMake + Cortex-Debug configurations
 │   ├── extensions.json              #   Recommends CMake Tools & Cortex-Debug
 │   ├── launch.json                  #   eSRAM, eNVM Flash & Attach graphical debug profiles
 │   └── settings.json                #   Points Cortex-Debug to xPack GCC/GDB & Microchip OpenOCD
-├── cmake/                           # xPack-first toolchain & sdk_add_device / sdk_add_example
+├── cmake/                           # xPack-first toolchain, execute-in-smartfusion2-ddr.ld & SDK macros
 ├── drivers/                         # Layer 1: Microchip CMSIS, Cortex-M3 HAL & MSS silicon drivers
 ├── boards/                          # Layer 2: Board pin maps, sys_config, .ld & Libero FPGA flow
 │   └── m2s025_creative/
@@ -110,7 +110,7 @@ m2s_sdk/
 │   ├── CMakeLists.txt
 │   ├── lvgl_port/                   #   Bridges LVGL v9 to dev::ili9488/hx8347d, touch & keypad
 │   └── lvgl/                        #   LVGL v9 Git submodule (--recurse-submodules or make lvgl-fetch)
-└── examples/                        # Layer 5: Ordered Reference Applications (01 .. 11)
+└── examples/                        # Layer 5: Ordered Reference Applications (01 .. 12)
     ├── 01_gpio/
     ├── 02_uart/
     ├── 03_spi_flash/
@@ -121,24 +121,26 @@ m2s_sdk/
     ├── 08_ymodem_flash/
     ├── 09_lvgl_dashboard/
     ├── 10_lvgl_speedometer/
-    └── 11_ddr2_memtest/
+    ├── 11_ddr2_memtest/
+    └── 12_ddr_bootloader/
 ```
 
 ### Ordered Example Summary (Each Folder Includes Its Own `README.md`)
 
-| Target | Linked Modules | Memory Targets | Description |
+| Target | Linked Modules | Memory Targets (`MEM=`) | Description |
 | :--- | :--- | :--- | :--- |
-| **[`01_gpio`](examples/01_gpio/README.md)** | `dev::bus` | `esram`, `envm` | `LED0` heartbeat, `SW3` polling & `SW2` falling-edge NVIC interrupt |
-| **[`02_uart`](examples/02_uart/README.md)** | `sdk::board` | `esram`, `envm` | Non-blocking `MMUART0` (`115200 8N1`) interactive command shell |
-| **[`03_spi_flash`](examples/03_spi_flash/README.md)** | `dev::sst26` | `esram`, `envm` | On-board 8 MB SST26VF064B SPI0 NOR flash self-test & hex inspector |
-| **[`04_timer`](examples/04_timer/README.md)** | `sdk::board` | `esram`, `envm` | Dual-timer scheduling: Cortex-M3 `SysTick` (1 ms) + `MSS_TIM1` ISR |
-| **[`05_ili9488_maxtouch`](examples/05_ili9488_maxtouch/README.md)** | `dev::ili9488`, `dev::maxtouch` | `esram`, `envm` | Bare-metal 320x480 TFT + maXTouch capacitive UI & sketch pad (No LVGL) |
-| **[`06_hx8347d_xpt2046`](examples/06_hx8347d_xpt2046/README.md)** | `dev::hx8347d`, `dev::xpt2046` | `esram`, `envm` | Bare-metal 240x320 TFT + XPT2046 resistive UI & sketch pad (No LVGL) |
-| **[`07_display_keypad`](examples/07_display_keypad/README.md)** | `dev::keypad` + `ili9488`/`hx8347d` | `esram`, `envm` | Touch-free 2-page `SW2`/`SW3` short-tap & long-hold display navigation |
-| **[`08_ymodem_flash`](examples/08_ymodem_flash/README.md)** | `dev::ymodem`, `dev::sst26` | `esram`, `envm` | YMODEM / YMODEM-1K (`CRC-16`) UART0 file streamer into SST26 SPI0 flash |
-| **[`09_lvgl_dashboard`](examples/09_lvgl_dashboard/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm` (256 KB) | LVGL v9 2-page arc gauge, bar, slider & LED switches (Touch + `SW2`/`SW3`) |
-| **[`10_lvgl_speedometer`](examples/10_lvgl_speedometer/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm` (256 KB) | LVGL v9 automotive speedometer cluster (`Montserrat 48`, PRND, Cruise) |
+| **[`01_gpio`](examples/01_gpio/README.md)** | `dev::bus` | `esram`, `envm`, `ddr` | `LED0` heartbeat, `SW3` polling & `SW2` falling-edge NVIC interrupt |
+| **[`02_uart`](examples/02_uart/README.md)** | `sdk::board` | `esram`, `envm`, `ddr` | Non-blocking `MMUART0` (`115200 8N1`) interactive command shell |
+| **[`03_spi_flash`](examples/03_spi_flash/README.md)** | `dev::sst26` | `esram`, `envm`, `ddr` | On-board 8 MB SST26VF064B SPI0 NOR flash self-test & hex inspector |
+| **[`04_timer`](examples/04_timer/README.md)** | `sdk::board` | `esram`, `envm`, `ddr` | Dual-timer scheduling: Cortex-M3 `SysTick` (1 ms) + `MSS_TIM1` ISR |
+| **[`05_ili9488_maxtouch`](examples/05_ili9488_maxtouch/README.md)** | `dev::ili9488`, `dev::maxtouch` | `esram`, `envm`, `ddr` | Bare-metal 320x480 TFT + maXTouch capacitive UI & sketch pad (No LVGL) |
+| **[`06_hx8347d_xpt2046`](examples/06_hx8347d_xpt2046/README.md)** | `dev::hx8347d`, `dev::xpt2046` | `esram`, `envm`, `ddr` | Bare-metal 240x320 TFT + XPT2046 resistive UI & sketch pad (No LVGL) |
+| **[`07_display_keypad`](examples/07_display_keypad/README.md)** | `dev::keypad` + `ili9488`/`hx8347d` | `esram`, `envm`, `ddr` | Touch-free 2-page `SW2`/`SW3` short-tap & long-hold display navigation |
+| **[`08_ymodem_flash`](examples/08_ymodem_flash/README.md)** | `dev::ymodem`, `dev::sst26` | `esram`, `envm`, `ddr` | YMODEM / YMODEM-1K (`CRC-16`) UART0 file streamer into SST26 SPI0 flash |
+| **[`09_lvgl_dashboard`](examples/09_lvgl_dashboard/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm`, `ddr` | LVGL v9 2-page arc gauge, bar, slider & LED switches (Touch + `SW2`/`SW3`) |
+| **[`10_lvgl_speedometer`](examples/10_lvgl_speedometer/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm`, `ddr` | LVGL v9 automotive speedometer cluster (`Montserrat 48`, PRND, Cruise) |
 | **[`11_ddr2_memtest`](examples/11_ddr2_memtest/README.md)** | `sdk::mss_drivers` (`mss_hpdma`), `dev::bus` | `envm` (256 KB) | 64 MB external DDR2 (`0xA0000000`) bus/march diagnostics, HPDMA & MB/s benchmark |
+| **[`12_ddr_bootloader`](examples/12_ddr_bootloader/README.md)** | `dev::ymodem`, `dev::sst26`, `dev::bus` | `envm` (256 KB) | eNVM UART YMODEM & 7 MB SST26 SPI Flash bootloader -> 64 MB DDR2 cached execution |
 
 ---
 
@@ -150,7 +152,7 @@ On the M2S025 Creative Board, **LEDs (`GPIO0..1`)**, **User Buttons `SW2`/`SW3` 
 | :--- | :--- | :--- |
 | **`basic`** | Clocks (100 MHz), LEDs, `SW2`/`SW3`, `MMUART0`, `SPI0` Flash | `01_gpio`, `02_uart`, `03_spi_flash`, `04_timer`, `08_ymodem_flash` |
 | **`ili9488_maxtouch`** | Everything in `basic` **+** MikroBUS `SPI1` (`ILI9488`), `I2C0` (`maXTouch`), `GPIO5..7` | `01`..`04`, `05_ili9488_maxtouch`, `07`..`10` (`DISPLAY=ili9488`) |
-| **`ili9488_maxtouch_ddr`** | Everything in `ili9488_maxtouch` **+** On-Board **64 MB DDR2** (`16-bit MDDR` @ `0xA0000000`) | **`11_ddr2_memtest`** + `01`..`05`, `07`..`10` (`DISPLAY=ili9488`, `MEM=envm`) |
+| **`ili9488_maxtouch_ddr`** | Everything in `ili9488_maxtouch` **+** On-Board **64 MB DDR2** (`16-bit MDDR` @ `0xA0000000`) | **`11_ddr2_memtest`**, **`12_ddr_bootloader`**, all **`MEM=ddr`** builds + `01`..`05`, `07`..`10` |
 | **`hx8347d_xpt2046`** | Everything in `basic` **+** Arduino `SPI1` (`HX8347D` + `XPT2046`), `GPIO2..7` | `01`..`04`, `06_hx8347d_xpt2046`, `07`..`10` (`DISPLAY=hx8347d`) |
 
 ### Building Bitstreams & Syncing `drivers_config` Automatically
@@ -175,31 +177,55 @@ make fpga-sync-fw DESIGN=ili9488_maxtouch_ddr
 
 ---
 
-## 5. Command-Line Build, Flash & GDB Reference
+## 5. UART -> 64 MB DDR2 Bootloader Workflow (`12_ddr_bootloader` + `MEM=ddr`)
+
+SmartFusion2's internal non-volatile `eNVM` is 256 KB. To iterate rapidly on large multi-megabyte LVGL v9 applications (full font sets, images, charts, keyboards, and multi-megabyte heaps) without wearing out `eNVM` or needing JTAG attached:
+
+1. **Flash `12_ddr_bootloader` Once to eNVM** (with `DESIGN=ili9488_maxtouch_ddr` active and `drivers_config` synced):
+   ```bash
+   make flash APP=12_ddr_bootloader FRESH=1
+   ```
+2. **Build Any Application for 64 MB DDR2 (`MEM=ddr` / Preset `m2s025-ddr`):**
+   `cmake/execute-in-smartfusion2-ddr.ld` gives your application **32 MB of cached code/rodata** (`0x00000000..0x01FFFFFF`), **32 MB of read/write `.data`/`.bss`/heap** (`0xA2000000..0xA3FFFFFF`), and a **16 KB zero-wait-state stack in internal `eSRAM`** (`0x20000000`), packing `.data` initializers cleanly so `objcopy` emits a compact flat `.bin`:
+   ```bash
+   make build APP=10_lvgl_speedometer MEM=ddr DISPLAY=ili9488 FRESH=1
+   ```
+   Output image: `build/m2s025-ddr/examples/10_lvgl_speedometer/10_lvgl_speedometer.bin`
+3. **Upload via UART YMODEM & Execute from Cached DDR2:**
+   - Open your serial terminal (`115200 8-N-1`) — optional: run `baud 921600` at `boot> ` and switch your terminal to `921600` for ~88 KB/s uploads.
+   - Type **`rx`** (or press physical **`SW3`** on the Creative Board) and send `<app>.bin` via **YMODEM** (e.g., Tera Term: *File -> Transfer -> YMODEM -> Send...*).
+   - The bootloader verifies the CRC-16 and Cortex-M3 vector table, flushes the MSS Cache Controller, remaps DDR2 to `0x00000000` via its physical eNVM (`0x6000xxxx`) trampoline, and boots your DDR2 application immediately.
+   - **Persistent Auto-Boot Option:** Use `stage` followed by `save` at `boot> ` to store up to a **7 MB** DDR2 application inside on-board SST26 SPI0 flash (`0x100000`). On reset, `12_ddr_bootloader` auto-loads it into DDR2 after a 3-second countdown (hold **`SW2`** or press any key to cancel into `boot> `).
+
+---
+
+## 6. Command-Line Build, Flash & GDB Reference
 
 ```bash
-# List all discovered examples (01 .. 11)
+# List all discovered examples (01 .. 12)
 make list
 
 # Build & Flash examples to 256 KB non-volatile eNVM (uses xPack GCC automatically)
 make flash APP=03_spi_flash FRESH=1
-make flash APP=08_ymodem_flash FRESH=1
 make flash APP=09_lvgl_dashboard DISPLAY=ili9488 FRESH=1
-make flash APP=10_lvgl_speedometer DISPLAY=hx8347d FRESH=1
 make flash APP=11_ddr2_memtest FRESH=1
+make flash APP=12_ddr_bootloader FRESH=1
+
+# Build an application linked for 64 MB DDR2 execution (upload .bin via 12_ddr_bootloader)
+make build APP=10_lvgl_speedometer MEM=ddr DISPLAY=ili9488 FRESH=1
 
 # Two-terminal CLI OpenOCD + xPack GDB Debugging:
 #   Terminal 1:
 make openocd
 #   Terminal 2 (64 KB eSRAM fast debug for non-DDR bare-metal Examples 01..08):
 make gdb-esram APP=03_spi_flash
-#   Terminal 2 (256 KB eNVM hardware-breakpoint debug for any Example 01..11):
-make gdb-envm APP=11_ddr2_memtest
+#   Terminal 2 (256 KB eNVM hardware-breakpoint debug for Examples 01..12):
+make gdb-envm APP=12_ddr_bootloader
 ```
 
 ---
 
-## 6. Graphical Debugging in VS Code (`CMake Tools` + `Cortex-Debug`)
+## 7. Graphical Debugging in VS Code (`CMake Tools` + `Cortex-Debug`)
 
 The repository includes pre-configured `.vscode/extensions.json`, `.vscode/settings.json`, and `.vscode/launch.json` files for one-key (`F5`) graphical debugging—providing source-level breakpoints, variable watch windows, call stacks, CPU core registers, disassembly, and live memory inspection (including `0xA0000000` DDR2).
 
@@ -223,12 +249,13 @@ By default, `.vscode/settings.json` points to xPack GCC `v15.2.1-1.1` and SoftCo
 ### Step 3: Select Preset, Target & Press `F5`
 1. **Close any external `make openocd` terminal** so Cortex-Debug can manage OpenOCD automatically without port conflicts.
 2. **Select Configure Preset** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Select Configure Preset`**):
-   - **`M2S025 Creative Board - Run from 64 KB eSRAM`** — Fast RAM loading for non-DDR bare-metal examples `01`..`08`.
-   - **`M2S025 Creative Board - Flash to 256 KB eNVM`** — Non-volatile flash build for any example `01`..`11` (required for LVGL `09`..`10` and MDDR `11_ddr2_memtest`).
+   - **`M2S025 Creative Board - Run from 64 KB eSRAM`** (`m2s025-esram`) — Fast RAM loading for non-DDR bare-metal examples `01`..`08`.
+   - **`M2S025 Creative Board - Flash to 256 KB eNVM`** (`m2s025-envm`) — Non-volatile flash build for examples `01`..`12` (required for LVGL in flash, `11_ddr2_memtest`, and `12_ddr_bootloader`).
+   - **`M2S025 Creative Board - Execute from 64 MB DDR2`** (`m2s025-ddr`) — Builds flat `.bin` images for UART upload via `12_ddr_bootloader`.
 3. **Select Launch/Debug Target** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Set Launch/Debug Target`**):
-   - Pick the example you want to debug (e.g., `03_spi_flash`, `10_lvgl_speedometer`, or `11_ddr2_memtest`).
+   - Pick the example you want to debug (e.g., `03_spi_flash`, `10_lvgl_speedometer`, `11_ddr2_memtest`, or `12_ddr_bootloader`).
    - *Tip:* To switch `DISPLAY_CTRL` between `ili9488` and `hx8347d` inside VS Code, run **`CMake: Edit CMake Cache (UI)`**, change `DISPLAY_CTRL`, and click **Save**.
 4. **Launch Debugger (`Ctrl+Shift+D` -> `F5`):**
-   - **`SF2: Debug in 64KB eSRAM (Build + Load RAM)`** — Use when the `m2s025-esram` preset is active; loads into `0x20000000`, sets `VTOR`/`$sp`/`$pc`, and halts at `main()`.
-   - **`SF2: Flash & Debug in 256KB eNVM (All Apps / LVGL)`** — Use when the `m2s025-envm` preset is active; flashes `0x60000000`, enables Cortex-M3 hardware breakpoints (up to 6 simultaneous flash breakpoints), and halts at `main()`.
-   - **`SF2: Attach to Running / Already-Flashed eNVM`** — Attaches and halts at `main()` in ~1 second without re-erasing `eNVM` when the binary on the board is already up to date.
+   - **`SF2: Debug in 64KB eSRAM (Build + Load RAM)`** — Use when `m2s025-esram` is active; loads into `0x20000000`, sets `VTOR`/`$sp`/`$pc`, and halts at `main()`.
+   - **`SF2: Flash & Debug in 256KB eNVM (All Apps / LVGL)`** — Use when `m2s025-envm` is active; flashes `0x60000000`, enables Cortex-M3 hardware breakpoints (up to 6 simultaneous flash breakpoints), and halts at `main()`.
+   - **`SF2: Attach to Running / Already-Flashed eNVM`** — Attaches and halts at `main()` in ~1 second without re-erasing `eNVM`.

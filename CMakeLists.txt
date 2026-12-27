@@ -8,7 +8,7 @@ set(TOUCH_CTRL   "auto"            CACHE STRING "Touch controller for LVGL apps:
 option(SDK_ENABLE_LVGL "Enable LVGL v9 middleware & LVGL examples (auto-skips if middleware/lvgl is absent)" ON)
 option(SDK_ENABLE_MDDR "Force MSS_SYS_MDDR_CONFIG_BY_CORTEX=1 when not already enabled in exported sys_config.h" OFF)
 
-set_property(CACHE SDK_MEMORY   PROPERTY STRINGS esram envm)
+set_property(CACHE SDK_MEMORY PROPERTY STRINGS esram envm ddr)
 set_property(CACHE DISPLAY_CTRL PROPERTY STRINGS ili9488 hx8347d)
 set_property(CACHE TOUCH_CTRL   PROPERTY STRINGS auto maxtouch xpt2046 none)
 

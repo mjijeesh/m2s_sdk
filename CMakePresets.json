@@ -24,6 +24,18 @@
         "SDK_MEMORY": "envm",
         "CMAKE_BUILD_TYPE": "MinSizeRel"
       }
+    },
+    {
+      "name": "m2s025-ddr",
+      "displayName": "M2S025 Creative Board - Execute from 64 MB DDR2 (UART Bootloader / JTAG)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/m2s025-ddr",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/arm-none-eabi.cmake",
+        "SDK_BOARD": "m2s025_creative",
+        "SDK_MEMORY": "ddr",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
     }
   ]
 }
