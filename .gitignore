@@ -1,0 +1,35 @@
+# CMake / Ninja firmware build artifacts
+/build/
+*.elf
+*.bin
+*.hex
+*.lst
+*.map
+*.o
+*.obj
+*.d
+
+# Libero SoC FPGA generated projects, logs & bitstreams
+boards/*/fpga/build/
+*.prjx
+*.stp
+*.pdb
+*.fdb
+*.log
+
+# External LVGL checkout (fetched on demand via 'make lvgl-fetch')
+#/middleware/lvgl/
+
+# Temporary local helper / archive files
+bootstrap_fresh_sdk*.py
+setup_example_*.py
+scaffold_*.py
+*.zip
+
+# Editor & OS files
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

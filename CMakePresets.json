@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "m2s025-esram",
+      "displayName": "M2S025 Creative Board - Run from 64 KB eSRAM",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/m2s025-esram",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/arm-none-eabi.cmake",
+        "SDK_BOARD": "m2s025_creative",
+        "SDK_MEMORY": "esram",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
+    },
+    {
+      "name": "m2s025-envm",
+      "displayName": "M2S025 Creative Board - Flash to 256 KB eNVM",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/m2s025-envm",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/cmake/arm-none-eabi.cmake",
+        "SDK_BOARD": "m2s025_creative",
+        "SDK_MEMORY": "envm",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
+    }
+  ]
+}

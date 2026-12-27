@@ -1,0 +1,21 @@
+# ==============================================================================
+# examples/CMakeLists.txt - Automatic Sorted Discovery (`01` .. `10`)
+# ==============================================================================
+file(GLOB _APP_DIRS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} *)
+list(SORT _APP_DIRS)
+foreach(_app ${_APP_DIRS})
+    if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${_app}"
+       AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_app}/CMakeLists.txt")
+        if(_app MATCHES "_lvgl_")
+            if(NOT SDK_LVGL_AVAILABLE)
+                message(STATUS "[SDK] Skipping ${_app} (middleware/lvgl not present — run 'make lvgl-fetch')")
+                continue()
+            elseif(SDK_MEMORY STREQUAL "esram")
+                message(STATUS "[SDK] Skipping ${_app} in 64KB eSRAM preset (use m2s025-envm / MEM=envm for LVGL v9)")
+                continue()
+            endif()
+        endif()
+        message(STATUS "[SDK] Registered example target: ${_app}")
+        add_subdirectory(${_app})
+    endif()
+endforeach()

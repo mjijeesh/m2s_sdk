@@ -1,0 +1,10 @@
+# Creative Board - Arduino Header for HX8347D (SPI1) + XPT2046 (SPI1)
+set_io ARD_SPI_CLK   -pinname P13 -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_SPI_MOSI  -pinname P10 -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_SPI_MISO  -pinname P12 -fixed true -iostd LVCMOS33 -DIRECTION INPUT
+set_io ARD_IO_SD_CS  -pinname P6  -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_IO_TP_CS  -pinname P8  -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_IO_LCD_CS -pinname N10 -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_IO_LCD_BL -pinname M10 -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_IO_LCD_DC -pinname P9  -fixed true -iostd LVCMOS33 -DIRECTION OUTPUT
+set_io ARD_IO_TP_IRQ -pinname M7  -fixed true -iostd LVCMOS33 -DIRECTION INPUT
