@@ -1,0 +1,5 @@
+{
+  "cmake.useCMakePresets": "always",
+  "cortex-debug.armToolchainPath": "C:/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin",
+  "cortex-debug.openocdPath": "C:/Microchip/SoftConsole-v2021.1/openocd/bin/openocd.exe"
+}
