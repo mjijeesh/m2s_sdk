@@ -1,6 +1,6 @@
 # SmartFusion2 Modular Bare-Metal & LVGL v9 SDK
 
-A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS peripheral drivers with plug-and-play device discovery (`dev::<ctrl>`), integrated Libero SoC FPGA flows, and **LVGL v9** (`v9.6.x`) GUI middleware tracked via Git submodule.
+A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS peripheral drivers with plug-and-play device discovery (`dev::<ctrl>`), integrated Libero SoC FPGA flows, **LVGL v9** (`v9.6.x`) GUI middleware tracked via Git submodule, and VS Code **Cortex-Debug** graphical debugging powered by **xPack GNU Arm Embedded GCC**.
 
 ---
 
@@ -25,6 +25,7 @@ cd m2s_sdk
 If `middleware/lvgl` is empty after a standard `git clone`, initialize and pull the submodule with:
 ```bash
 git submodule update --init --recursive
+# (or simply run: make lvgl-fetch)
 ```
 
 ### Option B: Download as a `.zip` Archive from GitHub
@@ -39,15 +40,57 @@ GitHub's **"Download ZIP"** button does **not** bundle external Git submodule co
 
 ---
 
-## 2. Architecture Overview
+## 2. Toolchain & Prerequisites Setup (xPack GCC + Microchip OpenOCD)
+
+This SDK uses **xPack GNU Arm Embedded GCC** (`v15.2.1-1.1` or `v14.2.1-1.1`) as the primary compiler and GDB debugger (providing modern GCC optimization and GDB 14+/15+ required by VS Code `Cortex-Debug`), paired with **Microchip OpenOCD** from SoftConsole for FlashPro5 JTAG and SmartFusion2 `eNVM` flash programming.
+
+| Tool | Role | Recommended Version / Path |
+| :--- | :--- | :--- |
+| **xPack GNU Arm Embedded GCC** | Primary C/ASM compiler (`arm-none-eabi-gcc`) & GDB (`arm-none-eabi-gdb` >= 14) | `v15.2.1-1.1` extracted under `C:/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1` |
+| **Microchip OpenOCD** | FlashPro5 JTAG server & SmartFusion2 `eNVM` flash driver (`microsemi-cortex-m3.cfg`) | Bundled with **SoftConsole v2021.1+** (`C:/Microchip/SoftConsole-v2021.1/openocd/bin/openocd.exe`) |
+| **CMake + Ninja + Make** | Build configuration, fast parallel builds & top-level CLI shortcuts | **CMake 3.21+**, **Ninja**, and GNU **Make** (Git Bash / MSYS2 / GnuWin32) |
+| **Libero SoC *(Optional)*** | Rebuilding or programming FPGA bitstreams (`make fpga-*`) | **Libero SoC 2025.2** (`libero.exe` on `PATH` or `LIBERO=<path>`) |
+
+> **Why keep Microchip OpenOCD?** Standard upstream/xPack OpenOCD does not include Microchip's proprietary FlashPro5 JTAG transport or SmartFusion2 `eNVM` flash bank driver, so `openocd.exe` should come from SoftConsole while `gcc` and `gdb` come from xPack.
+
+### Installing xPack GNU Arm Embedded GCC (`C:\xpack`)
+
+Download `xpack-arm-none-eabi-gcc-15.2.1-1.1-win32-x64.zip` from the [xPack GitHub Releases page](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases), **or** run these commands in **PowerShell** to download and extract it straight into `C:\xpack`:
+
+```powershell
+# 1. Create C:\xpack directory
+New-Item -ItemType Directory -Force -Path "C:\xpack" | Out-Null
+
+# 2. Download xPack GNU Arm Embedded GCC v15.2.1-1.1
+curl.exe -L -o "C:\xpack\xpack-arm-gcc.zip" `
+  "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v15.2.1-1.1/xpack-arm-none-eabi-gcc-15.2.1-1.1-win32-x64.zip"
+
+# 3. Extract into C:\xpack\xpack-arm-none-eabi-gcc-15.2.1-1.1
+tar.exe -xf "C:\xpack\xpack-arm-gcc.zip" -C "C:\xpack"
+Remove-Item "C:\xpack\xpack-arm-gcc.zip"
+
+# 4. Verify GCC and GDB versions
+& "C:\xpack\xpack-arm-none-eabi-gcc-15.2.1-1.1\bin\arm-none-eabi-gcc.exe" --version
+& "C:\xpack\xpack-arm-none-eabi-gcc-15.2.1-1.1\bin\arm-none-eabi-gdb.exe" --version
+```
+
+`cmake/arm-none-eabi.cmake` automatically discovers the newest `C:/xpack/xpack-arm-none-eabi-gcc-*/bin` folder on configure (you can also override it anytime via the `TOOLCHAIN_BIN` environment variable, and it falls back to `PATH` or SoftConsole GCC if `C:/xpack` is not present).
+
+---
+
+## 3. Architecture Overview
 
 ```text
 m2s_sdk/
-├── CMakeLists.txt                   # Root CMake build orchestrator
+├── CMakeLists.txt                   # Root CMake build orchestrator (-std=gnu11 for GCC 15+)
 ├── CMakePresets.json                # m2s025-esram (64 KB RAM) & m2s025-envm (256 KB Flash)
 ├── Makefile                         # One-line build, flash, FPGA & OpenOCD/GDB shortcuts
 ├── .gitmodules                      # Tracks middleware/lvgl Git submodule
-├── cmake/                           # Toolchain & sdk_add_device() / sdk_add_example() macros
+├── .vscode/                         # Ready-to-use VS Code CMake + Cortex-Debug configurations
+│   ├── extensions.json              #   Recommends CMake Tools & Cortex-Debug
+│   ├── launch.json                  #   eSRAM, eNVM Flash & Attach graphical debug profiles
+│   └── settings.json                #   Points Cortex-Debug to xPack GCC/GDB & Microchip OpenOCD
+├── cmake/                           # xPack-first toolchain & sdk_add_device / sdk_add_example
 ├── drivers/                         # Layer 1: Microchip CMSIS, Cortex-M3 HAL & MSS silicon drivers
 ├── boards/                          # Layer 2: Board pin maps, sys_config clocks, .ld & Libero FPGA
 │   └── m2s025_creative/
@@ -81,14 +124,6 @@ m2s_sdk/
 
 ---
 
-## 3. Prerequisites
-
-- **Cortex-M3 Toolchain & OpenOCD:** Microchip **SoftConsole v2021.1** (or v2022.2+) providing `arm-none-eabi-gcc` and Microchip `openocd` (`board/microsemi-cortex-m3.cfg`).
-- **Build System:** **CMake 3.21+**, **Ninja**, and GNU **Make** (via Git Bash, MSYS2, or GnuWin32).
-- **FPGA Flow *(Optional — only needed when rebuilding bitstreams)*:** Microchip **Libero SoC 2025.2** (`libero.exe` on `PATH` or passed via `LIBERO=<path>`).
-
----
-
 ## 4. FPGA Designs & Example Compatibility Matrix
 
 On the M2S025 Creative Board, **LEDs (`GPIO0..1`)**, **User Buttons `SW2`/`SW3` (`GPIO8..9`)**, **FTDI `MMUART0` (`H3`/`G3`)**, and **On-Board SST26 SPI0 Flash (`J14`/`J13`/`K12`/`J12`/`G16`)** share the same pins across all three standard FPGA designs. Only **`MSS_SPI1`**, **`MSS_I2C0`**, and **`GPIO2..7`** change routing depending on whether your display plugs into the **MikroBUS** socket or the **Arduino** shield header:
@@ -112,18 +147,18 @@ make fpga-program DESIGN=hx8347d_xpt2046
 
 ---
 
-## 5. Quick Build, Flash & OpenOCD Debug Reference
+## 5. Command-Line Build, Flash & GDB Reference
 
 ```bash
 # List all discovered examples (01 .. 10)
 make list
 
-# Build & Flash any example to 256 KB non-volatile eNVM
+# Build & Flash any example to 256 KB non-volatile eNVM (uses xPack GCC automatically)
 make flash APP=03_spi_flash FRESH=1
 make flash APP=09_lvgl_dashboard DISPLAY=ili9488 FRESH=1
 make flash APP=10_lvgl_speedometer DISPLAY=hx8347d FRESH=1
 
-# Two-terminal OpenOCD + GDB Debugging:
+# Two-terminal CLI OpenOCD + xPack GDB Debugging:
 #   Terminal 1:
 make openocd
 #   Terminal 2 (64 KB eSRAM fast debug for bare-metal Examples 01..08):
@@ -131,3 +166,39 @@ make gdb-esram APP=03_spi_flash
 #   Terminal 2 (256 KB eNVM hardware-breakpoint debug for any Example 01..10):
 make gdb-envm APP=10_lvgl_speedometer DISPLAY=ili9488
 ```
+
+---
+
+## 6. Graphical Debugging in VS Code (`CMake Tools` + `Cortex-Debug`)
+
+The repository includes pre-configured `.vscode/extensions.json`, `.vscode/settings.json`, and `.vscode/launch.json` files for one-key (`F5`) graphical debugging—providing source-level breakpoints, variable watch windows, call stacks, CPU core registers, disassembly, and live memory inspection.
+
+### Step 1: Install Recommended VS Code Extensions
+Open the `m2s_sdk` folder in VS Code and accept the workspace extension prompt (or install manually from `Ctrl+Shift+X`):
+1. **CMake Tools** (`ms-vscode.cmake-tools`)
+2. **Cortex-Debug** (`marus25.cortex-debug`)
+3. **C/C++** (`ms-vscode.cpptools`)
+
+### Step 2: Verify Paths in `.vscode/settings.json`
+By default, `.vscode/settings.json` points to xPack GCC `v15.2.1-1.1` and SoftConsole v2021.1 OpenOCD:
+```json
+{
+  "cmake.useCMakePresets": "always",
+  "cortex-debug.armToolchainPath": "C:/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin",
+  "cortex-debug.openocdPath": "C:/Microchip/SoftConsole-v2021.1/openocd/bin/openocd.exe"
+}
+```
+*(If you installed a different xPack release or SoftConsole directory, update the version folder in `.vscode/settings.json`. Note: SoftConsole v2021.1's bundled GDB 8.3 is too old for Cortex-Debug v1.12+, which requires GDB >= 9—pointing `armToolchainPath` to xPack solves this cleanly.)*
+
+### Step 3: Select Preset, Target & Press `F5`
+1. **Close any external `make openocd` terminal** so Cortex-Debug can manage OpenOCD automatically without port conflicts.
+2. **Select Configure Preset** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Select Configure Preset`**):
+   - **`M2S025 Creative Board - Run from 64 KB eSRAM`** — Fast RAM loading for bare-metal examples `01`..`08`.
+   - **`M2S025 Creative Board - Flash to 256 KB eNVM`** — Non-volatile flash build for any example `01`..`10` (required for `09_lvgl_dashboard` and `10_lvgl_speedometer`).
+3. **Select Launch/Debug Target** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Set Launch/Debug Target`**):
+   - Pick the example you want to debug (e.g., `03_spi_flash` or `10_lvgl_speedometer`).
+   - *Tip:* To switch `DISPLAY_CTRL` between `ili9488` and `hx8347d` inside VS Code, run **`CMake: Edit CMake Cache (UI)`**, change `DISPLAY_CTRL`, and click **Save**.
+4. **Launch Debugger (`Ctrl+Shift+D` -> `F5`):**
+   - **`SF2: Debug in 64KB eSRAM (Build + Load RAM)`** — Use when the `m2s025-esram` preset is active; loads into `0x20000000`, sets `VTOR`/`$sp`/`$pc`, and halts at `main()`.
+   - **`SF2: Flash & Debug in 256KB eNVM (All Apps / LVGL)`** — Use when the `m2s025-envm` preset is active; flashes `0x60000000`, enables Cortex-M3 hardware breakpoints (up to 6 simultaneous flash breakpoints), and halts at `main()`.
+   - **`SF2: Attach to Running / Already-Flashed eNVM`** — Attaches and halts at `main()` in ~1 second without re-erasing `eNVM` when the binary on the board is already up to date.

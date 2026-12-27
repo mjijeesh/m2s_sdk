@@ -17,18 +17,20 @@ boards/*/fpga/build/
 *.fdb
 *.log
 
-# External LVGL checkout (fetched on demand via 'make lvgl-fetch')
-#/middleware/lvgl/
+# Keep shared VS Code debug configs (.vscode/launch.json, settings.json, extensions.json), ignore local IDE caches
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+.idea/
 
-# Temporary local helper / archive files
+# Temporary local bootstrap / archive files
 bootstrap_fresh_sdk*.py
 setup_example_*.py
 scaffold_*.py
 *.zip
 
-# Editor & OS files
-.vscode/
-.idea/
+# OS & Python caches
 __pycache__/
 *.pyc
 Thumbs.db

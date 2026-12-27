@@ -1,5 +1,7 @@
 # ==============================================================================
 # Top-Level Makefile Wrapper for Firmware, LVGL Fetch, OpenOCD/GDB & Libero FPGA
+# Primary Compiler/GDB : xPack GNU Arm Embedded GCC (C:/xpack/xpack-arm-none-eabi-gcc-*)
+# JTAG / eNVM Server   : Microchip OpenOCD (from SoftConsole v2021.1+)
 # ==============================================================================
 BOARD       ?= m2s025_creative
 OPENOCD_DEV ?= M2S025
@@ -23,7 +25,12 @@ FRESH_FLAG  := $(if $(filter 1,$(FRESH)),--fresh,)
 UNAME_S := $(shell uname -s 2>/dev/null || echo Windows)
 ifneq ($(findstring MINGW,$(UNAME_S))$(findstring MSYS,$(UNAME_S))$(findstring Windows,$(UNAME_S)),)
   OPENOCD_BIN ?= C:/Microchip/SoftConsole-v2021.1/openocd/bin/openocd.exe
-  GDB_BIN     ?= C:/Microchip/SoftConsole-v2021.1/arm-none-eabi-gcc/bin/arm-none-eabi-gdb.exe
+  XPACK_GDB   := $(lastword $(sort $(wildcard C:/xpack/xpack-arm-none-eabi-gcc-*/bin/arm-none-eabi-gdb.exe)))
+  ifneq ($(XPACK_GDB),)
+    GDB_BIN   ?= $(XPACK_GDB)
+  else
+    GDB_BIN   ?= arm-none-eabi-gdb.exe
+  endif
 else
   OPENOCD_BIN ?= openocd
   GDB_BIN     ?= arm-none-eabi-gdb
@@ -34,11 +41,11 @@ endif
         fpga-all fpga-clean-project fpga-clean-build
 
 help:
-	@echo "Modular SmartFusion2 SDK Shortcuts:"
+	@echo "Modular SmartFusion2 SDK Shortcuts (xPack ARM GCC + Microchip OpenOCD):"
 	@echo ""
 	@echo "  Firmware & LVGL Targets:"
 	@echo "    make list                                                 - List ordered examples (01..10)"
-	@echo "    make lvgl-fetch                                           - Clone LVGL $(LVGL_TAG) into middleware/lvgl"
+	@echo "    make lvgl-fetch                                           - Init LVGL submodule (or clone if ZIP download)"
 	@echo "    make build APP=05_ili9488_maxtouch                        - Build ILI9488 + maXTouch bare-metal app"
 	@echo "    make build APP=06_hx8347d_xpt2046                         - Build HX8347D + XPT2046 bare-metal app"
 	@echo "    make build APP=07_display_keypad DISPLAY=hx8347d          - Build button UI for HX8347D (or ili9488)"
@@ -66,8 +73,12 @@ list:
 lvgl-fetch:
 	@if [ -f "middleware/lvgl/src/lv_init.c" ]; then \
 		echo "[LVGL] middleware/lvgl is already present."; \
+	elif [ -d ".git" ] && [ -f ".gitmodules" ]; then \
+		echo "[LVGL] Initializing middleware/lvgl Git submodule..."; \
+		git submodule update --init --recursive middleware/lvgl; \
 	else \
 		echo "[LVGL] Cloning lvgl/lvgl ($(LVGL_TAG)) into middleware/lvgl..."; \
+		rm -rf middleware/lvgl; \
 		git clone --depth 1 --branch $(LVGL_TAG) https://github.com/lvgl/lvgl.git middleware/lvgl; \
 	fi
 

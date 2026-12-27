@@ -11,7 +11,7 @@ set_property(CACHE SDK_MEMORY   PROPERTY STRINGS esram envm)
 set_property(CACHE DISPLAY_CTRL PROPERTY STRINGS ili9488 hx8347d)
 set_property(CACHE TOUCH_CTRL   PROPERTY STRINGS auto maxtouch xpt2046 none)
 
-# 1. Shared Cortex-M3 Compiler & Linker Interface
+# 1. Shared Cortex-M3 Compiler & Linker Interface (xPack GCC 14/15+ & SoftConsole GCC 9+ compatible)
 add_library(sdk_mcu_flags INTERFACE)
 
 target_compile_definitions(sdk_mcu_flags INTERFACE
@@ -29,6 +29,7 @@ target_compile_options(sdk_mcu_flags INTERFACE
     -Wall
     -Wextra
     -Wno-unused-parameter
+    $<$<COMPILE_LANGUAGE:C>:-std=gnu11>
     $<$<COMPILE_LANGUAGE:ASM>:-x assembler-with-cpp>
 )
 
@@ -40,6 +41,11 @@ target_link_options(sdk_mcu_flags INTERFACE
     --specs=nosys.specs
     -Wl,--gc-sections
 )
+
+# Silence harmless RWX segment warning emitted by modern GNU ld (binutils >= 2.39 in xPack GCC 12+)
+if(CMAKE_C_COMPILER_VERSION VERSION_GREATER_EQUAL "12.0")
+    target_link_options(sdk_mcu_flags INTERFACE -Wl,--no-warn-rwx-segments)
+endif()
 
 # 2. SDK Helper Functions (`sdk_add_device` & `sdk_add_example`)
 include(cmake/sdk_targets.cmake)
