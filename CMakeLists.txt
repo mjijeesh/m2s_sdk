@@ -6,6 +6,7 @@ set(SDK_MEMORY   "esram"           CACHE STRING "Memory target: esram or envm")
 set(DISPLAY_CTRL "ili9488"         CACHE STRING "Default display controller for multi-display apps: ili9488 or hx8347d")
 set(TOUCH_CTRL   "auto"            CACHE STRING "Touch controller for LVGL apps: auto, maxtouch, xpt2046, or none")
 option(SDK_ENABLE_LVGL "Enable LVGL v9 middleware & LVGL examples (auto-skips if middleware/lvgl is absent)" ON)
+option(SDK_ENABLE_MDDR "Force MSS_SYS_MDDR_CONFIG_BY_CORTEX=1 when not already enabled in exported sys_config.h" OFF)
 
 set_property(CACHE SDK_MEMORY   PROPERTY STRINGS esram envm)
 set_property(CACHE DISPLAY_CTRL PROPERTY STRINGS ili9488 hx8347d)
@@ -17,6 +18,10 @@ add_library(sdk_mcu_flags INTERFACE)
 target_compile_definitions(sdk_mcu_flags INTERFACE
     MSCC_NO_RELATIVE_PATHS
 )
+
+if(SDK_ENABLE_MDDR)
+    target_compile_definitions(sdk_mcu_flags INTERFACE MSS_SYS_MDDR_CONFIG_BY_CORTEX=1)
+endif()
 
 target_compile_options(sdk_mcu_flags INTERFACE
     -mcpu=cortex-m3

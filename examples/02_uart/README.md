@@ -11,6 +11,7 @@ Demonstrates a clean separation between firmware initialization (`main.c`) and a
 Works across **all** Creative Board FPGA designs routing `FTDI_UART0_RXD` (`G3`) and `FTDI_UART0_TXD` (`H3`), LEDs, and user switches:
 - `DESIGN=basic`
 - `DESIGN=ili9488_maxtouch`
+- `DESIGN=ili9488_maxtouch_ddr` *(with `make fpga-copy-fw` + `MEM=envm`)*
 - `DESIGN=hx8347d_xpt2046`
 
 ---

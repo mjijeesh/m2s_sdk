@@ -43,6 +43,7 @@ sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:POWER_ON_RE
 sd_connect_pins_to_constant -sd_name ${sd_name} -pin_names {m3_sys_0:FAB_RESET_N}   -value {VCC}
 sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:INIT_DONE}
 sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:FAB_CCC_GL0}
+sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:FAB_CCC_GL2}
 sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:FAB_CCC_LOCK}
 sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:MSS_READY}
 sd_mark_pins_unused         -sd_name ${sd_name} -pin_names {m3_sys_0:GPIO_2_M2F}

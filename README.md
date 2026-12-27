@@ -1,12 +1,12 @@
-# SmartFusion2 Modular Bare-Metal & LVGL v9 SDK
+# SmartFusion2 Modular Bare-Metal, DDR2 & LVGL v9 SDK
 
-A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS peripheral drivers with plug-and-play device discovery (`dev::<ctrl>`), integrated Libero SoC FPGA flows, **LVGL v9** (`v9.6.x`) GUI middleware tracked via Git submodule, and VS Code **Cortex-Debug** graphical debugging powered by **xPack GNU Arm Embedded GCC**.
+A clean, controller-modular CMake SDK for the **Microchip SmartFusion2 M2S025 Creative Board** (`PA4M2500_N / VF256`), built directly on CMSIS and MSS silicon drivers with auto-discovered device modules (`dev::<ctrl>`), four integrated Libero SoC 2025.2 FPGA designs (including **64 MB DDR2 MDDR** and automated `drivers_config` firmware export/sync), **LVGL v9** (`v9.6.x`) GUI middleware via Git submodule, and one-key (`F5`) VS Code **Cortex-Debug** graphical debugging with **xPack GNU Arm Embedded GCC**.
 
 ---
 
 ## 1. Getting the Repository (Clone or ZIP Download)
 
-Because **`middleware/lvgl`** is configured as a **Git submodule**, how you retrieve the LVGL v9 sources depends on whether you clone with Git or download a GitHub `.zip` archive:
+Because **`middleware/lvgl`** is tracked as a **Git submodule**, how you retrieve the LVGL v9 sources depends on whether you clone with Git or download a GitHub `.zip` archive:
 
 ### Option A: Clone via Git (Recommended — Fetches Submodules Automatically)
 Use `--recurse-submodules` so Git checks out both `m2s_sdk` and `middleware/lvgl` in one step:
@@ -21,16 +21,16 @@ git clone --recurse-submodules https://github.com/mjijeesh/m2s_sdk.git
 cd m2s_sdk
 ```
 
-**Already cloned without `--recurse-submodules`?**  
-If `middleware/lvgl` is empty after a standard `git clone`, initialize and pull the submodule with:
+**Already cloned without `--recurse-submodules` (or switched branches)?**  
+Initialize and populate `middleware/lvgl` anytime with:
 ```bash
 git submodule update --init --recursive
-# (or simply run: make lvgl-fetch)
+# (Tip: run 'git config submodule.recurse true' once so branch switches update submodules automatically)
 ```
 
 ### Option B: Download as a `.zip` Archive from GitHub
 GitHub's **"Download ZIP"** button does **not** bundle external Git submodule contents, so `middleware/lvgl/` will be an empty folder after extracting the archive.
-- **Bare-metal examples (`01_gpio` .. `08_ymodem_flash`)** have zero external dependencies and build immediately out of the box.
+- **Bare-metal & DDR2 examples (`01_gpio` .. `08_ymodem_flash` and `11_ddr2_memtest`)** have zero external dependencies and build immediately out of the box.
 - **To enable LVGL v9 examples (`09_lvgl_dashboard` & `10_lvgl_speedometer`)** after extracting a ZIP download, populate `middleware/lvgl` using one of these methods:
   1. Run the built-in Makefile helper (requires `git` on `PATH`):
      ```bash
@@ -49,9 +49,9 @@ This SDK uses **xPack GNU Arm Embedded GCC** (`v15.2.1-1.1` or `v14.2.1-1.1`) as
 | **xPack GNU Arm Embedded GCC** | Primary C/ASM compiler (`arm-none-eabi-gcc`) & GDB (`arm-none-eabi-gdb` >= 14) | `v15.2.1-1.1` extracted under `C:/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1` |
 | **Microchip OpenOCD** | FlashPro5 JTAG server & SmartFusion2 `eNVM` flash driver (`microsemi-cortex-m3.cfg`) | Bundled with **SoftConsole v2021.1+** (`C:/Microchip/SoftConsole-v2021.1/openocd/bin/openocd.exe`) |
 | **CMake + Ninja + Make** | Build configuration, fast parallel builds & top-level CLI shortcuts | **CMake 3.21+**, **Ninja**, and GNU **Make** (Git Bash / MSYS2 / GnuWin32) |
-| **Libero SoC *(Optional)*** | Rebuilding or programming FPGA bitstreams (`make fpga-*`) | **Libero SoC 2025.2** (`libero.exe` on `PATH` or `LIBERO=<path>`) |
+| **Libero SoC *(Optional)*** | Rebuilding FPGA bitstreams or exporting `drivers_config` (`make fpga-*`) | **Libero SoC 2025.2** (`libero.exe` on `PATH` or `LIBERO=<path>`) |
 
-> **Why keep Microchip OpenOCD?** Standard upstream/xPack OpenOCD does not include Microchip's proprietary FlashPro5 JTAG transport or SmartFusion2 `eNVM` flash bank driver, so `openocd.exe` should come from SoftConsole while `gcc` and `gdb` come from xPack.
+> **Why keep Microchip OpenOCD?** Standard upstream/xPack OpenOCD does not include Microchip's proprietary FlashPro5 JTAG transport or SmartFusion2 `eNVM` flash bank driver, so `openocd.exe` comes from SoftConsole while `gcc` and `gdb` come from xPack.
 
 ### Installing xPack GNU Arm Embedded GCC (`C:\xpack`)
 
@@ -78,13 +78,13 @@ Remove-Item "C:\xpack\xpack-arm-gcc.zip"
 
 ---
 
-## 3. Architecture Overview
+## 3. Repository Architecture & Example Suite (`01` .. `11`)
 
 ```text
 m2s_sdk/
 ├── CMakeLists.txt                   # Root CMake build orchestrator (-std=gnu11 for GCC 15+)
 ├── CMakePresets.json                # m2s025-esram (64 KB RAM) & m2s025-envm (256 KB Flash)
-├── Makefile                         # One-line build, flash, FPGA & OpenOCD/GDB shortcuts
+├── Makefile                         # One-line build, flash, FPGA sync & OpenOCD/GDB shortcuts
 ├── .gitmodules                      # Tracks middleware/lvgl Git submodule
 ├── .vscode/                         # Ready-to-use VS Code CMake + Cortex-Debug configurations
 │   ├── extensions.json              #   Recommends CMake Tools & Cortex-Debug
@@ -92,9 +92,10 @@ m2s_sdk/
 │   └── settings.json                #   Points Cortex-Debug to xPack GCC/GDB & Microchip OpenOCD
 ├── cmake/                           # xPack-first toolchain & sdk_add_device / sdk_add_example
 ├── drivers/                         # Layer 1: Microchip CMSIS, Cortex-M3 HAL & MSS silicon drivers
-├── boards/                          # Layer 2: Board pin maps, sys_config clocks, .ld & Libero FPGA
+├── boards/                          # Layer 2: Board pin maps, sys_config, .ld & Libero FPGA flow
 │   └── m2s025_creative/
-│       └── fpga/                    #   Modular Libero SoC designs: basic, ili9488_maxtouch, hx8347d_xpt2046
+│       ├── drivers_config/          #   Active Libero-exported clocks & MDDR config (auto-synced)
+│       └── fpga/                    #   Modular Libero designs: basic, ili9488_maxtouch[_ddr], hx8347d_xpt2046
 ├── devices/                         # Layer 3: Auto-discovered controller drivers (dev::<ctrl>)
 │   ├── bus/                         #   dev::bus      - SPI FIFO burst, CoreI2C0 master, Timer2 delay
 │   ├── gfx/                         #   dev::gfx      - Bare-metal 2D primitives, buttons & 8x16 font
@@ -109,7 +110,7 @@ m2s_sdk/
 │   ├── CMakeLists.txt
 │   ├── lvgl_port/                   #   Bridges LVGL v9 to dev::ili9488/hx8347d, touch & keypad
 │   └── lvgl/                        #   LVGL v9 Git submodule (--recurse-submodules or make lvgl-fetch)
-└── examples/                        # Layer 5: Ordered Reference Applications (01 .. 10)
+└── examples/                        # Layer 5: Ordered Reference Applications (01 .. 11)
     ├── 01_gpio/
     ├── 02_uart/
     ├── 03_spi_flash/
@@ -119,59 +120,88 @@ m2s_sdk/
     ├── 07_display_keypad/
     ├── 08_ymodem_flash/
     ├── 09_lvgl_dashboard/
-    └── 10_lvgl_speedometer/
+    ├── 10_lvgl_speedometer/
+    └── 11_ddr2_memtest/
 ```
+
+### Ordered Example Summary (Each Folder Includes Its Own `README.md`)
+
+| Target | Linked Modules | Memory Targets | Description |
+| :--- | :--- | :--- | :--- |
+| **[`01_gpio`](examples/01_gpio/README.md)** | `dev::bus` | `esram`, `envm` | `LED0` heartbeat, `SW3` polling & `SW2` falling-edge NVIC interrupt |
+| **[`02_uart`](examples/02_uart/README.md)** | `sdk::board` | `esram`, `envm` | Non-blocking `MMUART0` (`115200 8N1`) interactive command shell |
+| **[`03_spi_flash`](examples/03_spi_flash/README.md)** | `dev::sst26` | `esram`, `envm` | On-board 8 MB SST26VF064B SPI0 NOR flash self-test & hex inspector |
+| **[`04_timer`](examples/04_timer/README.md)** | `sdk::board` | `esram`, `envm` | Dual-timer scheduling: Cortex-M3 `SysTick` (1 ms) + `MSS_TIM1` ISR |
+| **[`05_ili9488_maxtouch`](examples/05_ili9488_maxtouch/README.md)** | `dev::ili9488`, `dev::maxtouch` | `esram`, `envm` | Bare-metal 320x480 TFT + maXTouch capacitive UI & sketch pad (No LVGL) |
+| **[`06_hx8347d_xpt2046`](examples/06_hx8347d_xpt2046/README.md)** | `dev::hx8347d`, `dev::xpt2046` | `esram`, `envm` | Bare-metal 240x320 TFT + XPT2046 resistive UI & sketch pad (No LVGL) |
+| **[`07_display_keypad`](examples/07_display_keypad/README.md)** | `dev::keypad` + `ili9488`/`hx8347d` | `esram`, `envm` | Touch-free 2-page `SW2`/`SW3` short-tap & long-hold display navigation |
+| **[`08_ymodem_flash`](examples/08_ymodem_flash/README.md)** | `dev::ymodem`, `dev::sst26` | `esram`, `envm` | YMODEM / YMODEM-1K (`CRC-16`) UART0 file streamer into SST26 SPI0 flash |
+| **[`09_lvgl_dashboard`](examples/09_lvgl_dashboard/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm` (256 KB) | LVGL v9 2-page arc gauge, bar, slider & LED switches (Touch + `SW2`/`SW3`) |
+| **[`10_lvgl_speedometer`](examples/10_lvgl_speedometer/README.md)** | `lvgl_port`, `keypad`, display/touch | `envm` (256 KB) | LVGL v9 automotive speedometer cluster (`Montserrat 48`, PRND, Cruise) |
+| **[`11_ddr2_memtest`](examples/11_ddr2_memtest/README.md)** | `sdk::mss_drivers` (`mss_hpdma`), `dev::bus` | `envm` (256 KB) | 64 MB external DDR2 (`0xA0000000`) bus/march diagnostics, HPDMA & MB/s benchmark |
 
 ---
 
-## 4. FPGA Designs & Example Compatibility Matrix
+## 4. FPGA Designs, DDR2 & Automated `drivers_config` Firmware Sync
 
-On the M2S025 Creative Board, **LEDs (`GPIO0..1`)**, **User Buttons `SW2`/`SW3` (`GPIO8..9`)**, **FTDI `MMUART0` (`H3`/`G3`)**, and **On-Board SST26 SPI0 Flash (`J14`/`J13`/`K12`/`J12`/`G16`)** share the same pins across all three standard FPGA designs. Only **`MSS_SPI1`**, **`MSS_I2C0`**, and **`GPIO2..7`** change routing depending on whether your display plugs into the **MikroBUS** socket or the **Arduino** shield header:
+On the M2S025 Creative Board, **LEDs (`GPIO0..1`)**, **User Buttons `SW2`/`SW3` (`GPIO8..9`)**, **FTDI `MMUART0` (`H3`/`G3`)**, and **On-Board SST26 SPI0 Flash (`J14`/`J13`/`K12`/`J12`/`G16`)** share identical pins across all four FPGA designs. **`MSS_SPI1`**, **`MSS_I2C0`**, **`GPIO2..7`**, and the dedicated **`MDDR_PADS`** DDR2 interface are enabled per design:
 
 | Libero FPGA Design (`DESIGN=...`) | Routed Interfaces | Compatible Examples |
 | :--- | :--- | :--- |
 | **`basic`** | Clocks (100 MHz), LEDs, `SW2`/`SW3`, `MMUART0`, `SPI0` Flash | `01_gpio`, `02_uart`, `03_spi_flash`, `04_timer`, `08_ymodem_flash` |
-| **`ili9488_maxtouch`** | Everything in `basic` **+** MikroBUS `SPI1` (`ILI9488`), `I2C0` (`maXTouch`), `GPIO5..7` | `01`..`04`, `05_ili9488_maxtouch`, `07_display_keypad` (`DISPLAY=ili9488`), `08`, `09_lvgl_dashboard` (`DISPLAY=ili9488`), `10_lvgl_speedometer` (`DISPLAY=ili9488`) |
-| **`hx8347d_xpt2046`** | Everything in `basic` **+** Arduino `SPI1` (`HX8347D` + `XPT2046`), `GPIO2..7` | `01`..`04`, `06_hx8347d_xpt2046`, `07_display_keypad` (`DISPLAY=hx8347d`), `08`, `09_lvgl_dashboard` (`DISPLAY=hx8347d`), `10_lvgl_speedometer` (`DISPLAY=hx8347d`) |
+| **`ili9488_maxtouch`** | Everything in `basic` **+** MikroBUS `SPI1` (`ILI9488`), `I2C0` (`maXTouch`), `GPIO5..7` | `01`..`04`, `05_ili9488_maxtouch`, `07`..`10` (`DISPLAY=ili9488`) |
+| **`ili9488_maxtouch_ddr`** | Everything in `ili9488_maxtouch` **+** On-Board **64 MB DDR2** (`16-bit MDDR` @ `0xA0000000`) | **`11_ddr2_memtest`** + `01`..`05`, `07`..`10` (`DISPLAY=ili9488`, `MEM=envm`) |
+| **`hx8347d_xpt2046`** | Everything in `basic` **+** Arduino `SPI1` (`HX8347D` + `XPT2046`), `GPIO2..7` | `01`..`04`, `06_hx8347d_xpt2046`, `07`..`10` (`DISPLAY=hx8347d`) |
 
-Build and program any FPGA bitstream directly from the SDK root directory (`boards/m2s025_creative/fpga/`):
+### Building Bitstreams & Syncing `drivers_config` Automatically
+
+Whenever you switch between a non-DDR design and `ili9488_maxtouch_ddr` (or change MSS clocks in Libero), sync Libero's exported `drivers_config` (`sys_config.c`, `sys_config.h`, `sys_config_mss_clocks.h`, `sys_config_mddr_define.h`) directly into `boards/<BOARD>/drivers_config/` using the built-in Make targets:
 
 ```bash
+# List all available FPGA designs for the active board:
 make fpga-list
-make fpga-program DESIGN=basic
-# or
-make fpga-program DESIGN=ili9488_maxtouch
-# or
-make fpga-program DESIGN=hx8347d_xpt2046
+
+# 1. Build & program an FPGA design via FlashPro5 (automatically runs export_firmware in Libero):
+make fpga-program DESIGN=ili9488_maxtouch_ddr
+
+# 2. Copy the exported drivers_config folder -> boards/m2s025_creative/drivers_config/
+#    (cleans old config files and normalizes '../../CMSIS/' include paths automatically):
+make fpga-copy-fw DESIGN=ili9488_maxtouch_ddr
+
+# Or run Libero export_firmware + copy-fw together in one command anytime:
+make fpga-sync-fw DESIGN=ili9488_maxtouch_ddr
 ```
+*(See [`boards/m2s025_creative/fpga/README.md`](boards/m2s025_creative/fpga/README.md) for individual `fpga-create`, `fpga-synthesis`, `fpga-pnr`, `fpga-timing`, `fpga-bitfile`, and `fpga-export-fw` commands.)*
 
 ---
 
 ## 5. Command-Line Build, Flash & GDB Reference
 
 ```bash
-# List all discovered examples (01 .. 10)
+# List all discovered examples (01 .. 11)
 make list
 
-# Build & Flash any example to 256 KB non-volatile eNVM (uses xPack GCC automatically)
+# Build & Flash examples to 256 KB non-volatile eNVM (uses xPack GCC automatically)
 make flash APP=03_spi_flash FRESH=1
+make flash APP=08_ymodem_flash FRESH=1
 make flash APP=09_lvgl_dashboard DISPLAY=ili9488 FRESH=1
 make flash APP=10_lvgl_speedometer DISPLAY=hx8347d FRESH=1
+make flash APP=11_ddr2_memtest FRESH=1
 
 # Two-terminal CLI OpenOCD + xPack GDB Debugging:
 #   Terminal 1:
 make openocd
-#   Terminal 2 (64 KB eSRAM fast debug for bare-metal Examples 01..08):
+#   Terminal 2 (64 KB eSRAM fast debug for non-DDR bare-metal Examples 01..08):
 make gdb-esram APP=03_spi_flash
-#   Terminal 2 (256 KB eNVM hardware-breakpoint debug for any Example 01..10):
-make gdb-envm APP=10_lvgl_speedometer DISPLAY=ili9488
+#   Terminal 2 (256 KB eNVM hardware-breakpoint debug for any Example 01..11):
+make gdb-envm APP=11_ddr2_memtest
 ```
 
 ---
 
 ## 6. Graphical Debugging in VS Code (`CMake Tools` + `Cortex-Debug`)
 
-The repository includes pre-configured `.vscode/extensions.json`, `.vscode/settings.json`, and `.vscode/launch.json` files for one-key (`F5`) graphical debugging—providing source-level breakpoints, variable watch windows, call stacks, CPU core registers, disassembly, and live memory inspection.
+The repository includes pre-configured `.vscode/extensions.json`, `.vscode/settings.json`, and `.vscode/launch.json` files for one-key (`F5`) graphical debugging—providing source-level breakpoints, variable watch windows, call stacks, CPU core registers, disassembly, and live memory inspection (including `0xA0000000` DDR2).
 
 ### Step 1: Install Recommended VS Code Extensions
 Open the `m2s_sdk` folder in VS Code and accept the workspace extension prompt (or install manually from `Ctrl+Shift+X`):
@@ -193,10 +223,10 @@ By default, `.vscode/settings.json` points to xPack GCC `v15.2.1-1.1` and SoftCo
 ### Step 3: Select Preset, Target & Press `F5`
 1. **Close any external `make openocd` terminal** so Cortex-Debug can manage OpenOCD automatically without port conflicts.
 2. **Select Configure Preset** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Select Configure Preset`**):
-   - **`M2S025 Creative Board - Run from 64 KB eSRAM`** — Fast RAM loading for bare-metal examples `01`..`08`.
-   - **`M2S025 Creative Board - Flash to 256 KB eNVM`** — Non-volatile flash build for any example `01`..`10` (required for `09_lvgl_dashboard` and `10_lvgl_speedometer`).
+   - **`M2S025 Creative Board - Run from 64 KB eSRAM`** — Fast RAM loading for non-DDR bare-metal examples `01`..`08`.
+   - **`M2S025 Creative Board - Flash to 256 KB eNVM`** — Non-volatile flash build for any example `01`..`11` (required for LVGL `09`..`10` and MDDR `11_ddr2_memtest`).
 3. **Select Launch/Debug Target** (bottom status bar or `Ctrl+Shift+P` -> **`CMake: Set Launch/Debug Target`**):
-   - Pick the example you want to debug (e.g., `03_spi_flash` or `10_lvgl_speedometer`).
+   - Pick the example you want to debug (e.g., `03_spi_flash`, `10_lvgl_speedometer`, or `11_ddr2_memtest`).
    - *Tip:* To switch `DISPLAY_CTRL` between `ili9488` and `hx8347d` inside VS Code, run **`CMake: Edit CMake Cache (UI)`**, change `DISPLAY_CTRL`, and click **Save**.
 4. **Launch Debugger (`Ctrl+Shift+D` -> `F5`):**
    - **`SF2: Debug in 64KB eSRAM (Build + Load RAM)`** — Use when the `m2s025-esram` preset is active; loads into `0x20000000`, sets `VTOR`/`$sp`/`$pc`, and halts at `main()`.

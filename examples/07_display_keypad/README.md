@@ -18,7 +18,7 @@ A touch-free 2-page bare-metal instrument interface navigated strictly with the 
 
 This single example builds for **either** display controller using the `DISPLAY` (`DISPLAY_CTRL`) build variable:
 
-### Case 1: MikroBUS ILI9488 Display (`ili9488_maxtouch` FPGA Design)
+### Case 1: MikroBUS ILI9488 Display (`ili9488_maxtouch` or `ili9488_maxtouch_ddr` FPGA Design)
 1. Program FPGA: `make fpga-program DESIGN=ili9488_maxtouch`
 2. Build & Flash firmware (`DISPLAY=ili9488`):
    ```bash

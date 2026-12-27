@@ -19,7 +19,7 @@ make lvgl-fetch
 
 `speedometer_ui.c` automatically adapts its dial diameter, arc stroke width, and PRND badge spacing to both **320x480 (`ILI9488`)** and **240x320 (`HX8347D`)** resolutions:
 
-### Configuration A: `ili9488_maxtouch` FPGA Design (AC320007 320x480 + maXTouch)
+### Configuration A: `ili9488_maxtouch` (or `ili9488_maxtouch_ddr`) FPGA Design (AC320007 320x480 + maXTouch)
 1. Program FPGA: `make fpga-program DESIGN=ili9488_maxtouch`
 2. Build & Flash:
    ```bash

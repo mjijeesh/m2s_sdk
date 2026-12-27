@@ -10,7 +10,7 @@ Drives the **AC320007** 3.5" 320x480 display module (`ILI9488` 4-wire SPI1 + Mic
 ---
 
 ## Required FPGA Design
-Requires the **`ili9488_maxtouch`** FPGA design, which routes `MSS_SPI1` (`T12`/`R12`/`R13`/`T13`), `MSS_I2C0` (`T7`/`R6` via `BIBUF`), `LCD_RSTn` (`GPIO5` -> `R10`), `LCD_DC` (`GPIO6` -> `R8`), and `TOUCH_INT` (`GPIO7` -> `T8`) to the **MikroBUS** socket:
+Requires the **`ili9488_maxtouch`** (or **`ili9488_maxtouch_ddr`**) FPGA design, which routes `MSS_SPI1` (`T12`/`R12`/`R13`/`T13`), `MSS_I2C0` (`T7`/`R6` via `BIBUF`), `LCD_RSTn` (`GPIO5` -> `R10`), `LCD_DC` (`GPIO6` -> `R8`), and `TOUCH_INT` (`GPIO7` -> `T8`) to the **MikroBUS** socket:
 
 ```cmd
 # From the SDK root directory:

@@ -9,18 +9,21 @@ APP         ?= 01_gpio
 MEM         ?= esram
 DISPLAY     ?= ili9488
 TOUCH       ?= auto
+DDR         ?= 0
 LVGL_TAG    ?= v9.6.1
 PORT        ?= 3333
 FRESH       ?= 0
 
-# Libero SoC FPGA variables (designs: basic | ili9488_maxtouch | hx8347d_xpt2046)
+# Libero SoC FPGA variables (designs: basic | ili9488_maxtouch | ili9488_maxtouch_ddr | hx8347d_xpt2046)
 DESIGN      ?= ili9488_maxtouch
 FPGA_CLEAN  ?= 0
 LIBERO      ?= libero.exe
 FPGA_DIR     = boards/$(BOARD)/fpga
+BOARD_DIR    = $(CURDIR)/boards/$(BOARD)
 
 BUILD_DIR   := build/m2s025-$(MEM)
 FRESH_FLAG  := $(if $(filter 1,$(FRESH)),--fresh,)
+MDDR_FLAG   := $(if $(filter 1 true TRUE on ON,$(DDR)),ON,OFF)
 
 UNAME_S := $(shell uname -s 2>/dev/null || echo Windows)
 ifneq ($(findstring MINGW,$(UNAME_S))$(findstring MSYS,$(UNAME_S))$(findstring Windows,$(UNAME_S)),)
@@ -37,14 +40,15 @@ else
 endif
 
 .PHONY: help list lvgl-fetch configure build all flash openocd gdb gdb-esram gdb-envm attach-envm clean \
-        fpga-help fpga-list fpga-create fpga-synthesis fpga-pnr fpga-timing fpga-bitfile fpga-program \
-        fpga-all fpga-clean-project fpga-clean-build
+        fpga-help fpga-list fpga-create fpga-export-fw fpga-copy-fw fpga-sync-fw \
+        fpga-synthesis fpga-pnr fpga-timing fpga-bitfile fpga-program fpga-all \
+        fpga-clean-project fpga-clean-build
 
 help:
 	@echo "Modular SmartFusion2 SDK Shortcuts (xPack ARM GCC + Microchip OpenOCD):"
 	@echo ""
 	@echo "  Firmware & LVGL Targets:"
-	@echo "    make list                                                 - List ordered examples (01..10)"
+	@echo "    make list                                                 - List ordered examples (01..11)"
 	@echo "    make lvgl-fetch                                           - Init LVGL submodule (or clone if ZIP download)"
 	@echo "    make build APP=05_ili9488_maxtouch                        - Build ILI9488 + maXTouch bare-metal app"
 	@echo "    make build APP=06_hx8347d_xpt2046                         - Build HX8347D + XPT2046 bare-metal app"
@@ -58,13 +62,15 @@ help:
 	@echo "    make attach-envm APP=10_lvgl_speedometer                  - Debug already-flashed eNVM (fast)"
 	@echo "    make clean                                                - Remove firmware build/ folder"
 	@echo ""
-	@echo "  Libero FPGA Targets (DESIGN = basic | ili9488_maxtouch | hx8347d_xpt2046):"
+	@echo "  Libero FPGA & Firmware Sync Targets (BOARD=$(BOARD)):"
 	@echo "    make fpga-list                                            - List available FPGA designs for $(BOARD)"
-	@echo "    make fpga-create DESIGN=ili9488_maxtouch                  - Create Libero project"
-	@echo "    make fpga-bitfile DESIGN=ili9488_maxtouch                 - Synthesize, PNR, verify timing & bitfile"
-	@echo "    make fpga-program DESIGN=ili9488_maxtouch                 - Build & program FPGA fabric via FlashPro"
-	@echo "    make fpga-program DESIGN=hx8347d_xpt2046                  - Build & program HX8347D + XPT2046 design"
-	@echo "    make fpga-clean-project DESIGN=ili9488_maxtouch           - Delete single Libero project directory"
+	@echo "    make fpga-create DESIGN=ili9488_maxtouch_ddr              - Create Libero project & export firmware"
+	@echo "    make fpga-export-fw DESIGN=ili9488_maxtouch_ddr           - Export firmware (drivers_config) inside Libero"
+	@echo "    make fpga-copy-fw DESIGN=ili9488_maxtouch_ddr             - Copy exported drivers_config -> boards/$(BOARD)/"
+	@echo "    make fpga-sync-fw DESIGN=ili9488_maxtouch_ddr             - Export firmware in Libero AND copy to boards/$(BOARD)/"
+	@echo "    make fpga-bitfile DESIGN=ili9488_maxtouch_ddr             - Synthesize, PNR, verify timing & bitfile"
+	@echo "    make fpga-program DESIGN=ili9488_maxtouch_ddr             - Build & program FPGA fabric via FlashPro"
+	@echo "    make fpga-clean-project DESIGN=ili9488_maxtouch_ddr       - Delete single Libero project directory"
 	@echo "    make fpga-clean-build                                     - Delete entire $(FPGA_DIR)/build directory"
 
 list:
@@ -86,7 +92,8 @@ configure:
 	cmake --preset m2s025-$(MEM) $(FRESH_FLAG) \
 		-DSDK_BOARD=$(BOARD) \
 		-DDISPLAY_CTRL=$(DISPLAY) \
-		-DTOUCH_CTRL=$(TOUCH)
+		-DTOUCH_CTRL=$(TOUCH) \
+		-DSDK_ENABLE_MDDR=$(MDDR_FLAG)
 
 build: configure
 	cmake --build $(BUILD_DIR) --target $(APP)
@@ -98,7 +105,8 @@ flash:
 	cmake --preset m2s025-envm $(FRESH_FLAG) \
 		-DSDK_BOARD=$(BOARD) \
 		-DDISPLAY_CTRL=$(DISPLAY) \
-		-DTOUCH_CTRL=$(TOUCH)
+		-DTOUCH_CTRL=$(TOUCH) \
+		-DSDK_ENABLE_MDDR=$(MDDR_FLAG)
 	cmake --build build/m2s025-envm --target flash-$(APP)
 
 openocd:
@@ -112,46 +120,55 @@ gdb: build
 	fi
 
 gdb-esram:
-	$(MAKE) MEM=esram APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) FRESH=$(FRESH) gdb
+	$(MAKE) MEM=esram APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) DDR=$(DDR) FRESH=$(FRESH) gdb
 
 gdb-envm:
-	$(MAKE) MEM=envm APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) FRESH=$(FRESH) gdb
+	$(MAKE) MEM=envm APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) DDR=$(DDR) FRESH=$(FRESH) gdb
 
 attach-envm:
-	$(MAKE) MEM=envm APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) FRESH=$(FRESH) build
+	$(MAKE) MEM=envm APP=$(APP) BOARD=$(BOARD) DISPLAY=$(DISPLAY) TOUCH=$(TOUCH) DDR=$(DDR) FRESH=$(FRESH) build
 	"$(GDB_BIN)" -q "build/m2s025-envm/examples/$(APP)/$(APP).elf" -x cmake/attach_envm.gdb
 
 clean:
 	cmake -E rm -rf build
 
-# --- Libero SoC FPGA Passthrough Targets ---
+# --- Libero SoC FPGA & Firmware Export/Sync Passthrough Targets ---
 
 fpga-help:
-	$(MAKE) -C "$(FPGA_DIR)" help DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" help DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-list:
 	$(MAKE) -C "$(FPGA_DIR)" list
 
 fpga-create:
-	$(MAKE) -C "$(FPGA_DIR)" create DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" create DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
+
+fpga-export-fw:
+	$(MAKE) -C "$(FPGA_DIR)" export-fw DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
+
+fpga-copy-fw:
+	$(MAKE) -C "$(FPGA_DIR)" copy-fw DESIGN=$(DESIGN) BOARD_DIR="$(BOARD_DIR)"
+
+fpga-sync-fw:
+	$(MAKE) -C "$(FPGA_DIR)" sync-fw DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-synthesis:
-	$(MAKE) -C "$(FPGA_DIR)" synthesis DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" synthesis DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-pnr:
-	$(MAKE) -C "$(FPGA_DIR)" pnr DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" pnr DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-timing:
-	$(MAKE) -C "$(FPGA_DIR)" timing DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" timing DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-bitfile:
-	$(MAKE) -C "$(FPGA_DIR)" bitfile DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" bitfile DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-program:
-	$(MAKE) -C "$(FPGA_DIR)" program DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" program DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-all:
-	$(MAKE) -C "$(FPGA_DIR)" all DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)"
+	$(MAKE) -C "$(FPGA_DIR)" all DESIGN=$(DESIGN) CLEAN=$(FPGA_CLEAN) LIBERO="$(LIBERO)" BOARD_DIR="$(BOARD_DIR)"
 
 fpga-clean-project:
 	$(MAKE) -C "$(FPGA_DIR)" clean-project DESIGN=$(DESIGN)

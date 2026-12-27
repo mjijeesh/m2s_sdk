@@ -11,9 +11,10 @@ Drives the M2S025 Creative Board's dedicated 64-Mbit (8 MB) **Microchip SST26VF0
 ---
 
 ## Compatible FPGA Designs
-Requires `MSS_SPI_0` routed to the Creative Board flash pins (`J14`=CLK, `J13`=SDI, `K12`=SDO, `J12`=SS0) and `FLASH_SPI_HOLDn` (`G16`) tied high (`VCC`). All three SDK FPGA designs include `sst26_flash.pdc` and the `FLASH_SPI_HOLDn = VCC` tie-off:
+Requires `MSS_SPI_0` routed to the Creative Board flash pins (`J14`=CLK, `J13`=SDI, `K12`=SDO, `J12`=SS0) and `FLASH_SPI_HOLDn` (`G16`) tied high (`VCC`). All four SDK FPGA designs include `sst26_flash.pdc` and the `FLASH_SPI_HOLDn = VCC` tie-off:
 - `DESIGN=basic`
 - `DESIGN=ili9488_maxtouch`
+- `DESIGN=ili9488_maxtouch_ddr` *(with `make fpga-copy-fw` + `MEM=envm`)*
 - `DESIGN=hx8347d_xpt2046`
 
 ---

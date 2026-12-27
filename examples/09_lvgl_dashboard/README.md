@@ -21,7 +21,7 @@ make lvgl-fetch
 
 ## Building & Testing Across Different FPGA Designs
 
-### Configuration A: `ili9488_maxtouch` FPGA Design (ILI9488 320x480 + maXTouch)
+### Configuration A: `ili9488_maxtouch` (or `ili9488_maxtouch_ddr`) FPGA Design (ILI9488 320x480 + maXTouch)
 1. Program FPGA: `make fpga-program DESIGN=ili9488_maxtouch`
 2. Build & Flash (`TOUCH=auto` automatically pairs `ili9488` with `maxtouch`):
    ```bash

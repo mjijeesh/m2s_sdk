@@ -14,6 +14,7 @@ Demonstrates SmartFusion2 Microcontroller Subsystem (`MSS_GPIO`) digital outputs
 Works identically on **all** Creative Board FPGA designs because LEDs, buttons, and `MMUART0` share the common base pinout:
 - `DESIGN=basic`
 - `DESIGN=ili9488_maxtouch`
+- `DESIGN=ili9488_maxtouch_ddr` *(with `make fpga-copy-fw` + `MEM=envm`)*
 - `DESIGN=hx8347d_xpt2046`
 
 ```cmd

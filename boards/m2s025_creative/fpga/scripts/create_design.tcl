@@ -1,7 +1,7 @@
 # ==============================================================================
-# Libero SoC 2025.2 Modular Project Creation & Flow Script
+# Libero SoC 2025.2 Modular Project Creation, Firmware Export & Flow Script
 # Target  : SmartFusion2 PA4M2500_N (M2S025) - vf256 - STD - COM
-# Designs : basic | ili9488_maxtouch | hx8347d_xpt2046
+# Designs : basic | ili9488_maxtouch | ili9488_maxtouch_ddr | hx8347d_xpt2046
 # ==============================================================================
 
 set script_dir  [file normalize [file dirname [info script]]]
@@ -14,6 +14,8 @@ set run_mode   "CREATE"
 
 set valid_modes {
     CREATE
+    EXPORT_FIRMWARE
+    EXPORT_FW
     SYNTHESIZE
     PLACE_AND_ROUTE
     PNR
@@ -62,8 +64,9 @@ if {$argc_norm == 1} {
     set build_dir  [file normalize [lindex $arg_tokens 2]]
 }
 
-if {$run_mode eq "PNR"}    { set run_mode "PLACE_AND_ROUTE" }
-if {$run_mode eq "TIMING"} { set run_mode "VERIFY_TIMING" }
+if {$run_mode eq "PNR"}       { set run_mode "PLACE_AND_ROUTE" }
+if {$run_mode eq "TIMING"}    { set run_mode "VERIFY_TIMING" }
+if {$run_mode eq "EXPORT_FW"} { set run_mode "EXPORT_FIRMWARE" }
 
 if {$run_mode ni $valid_modes} {
     puts "ERROR: Invalid mode '$run_mode'. Valid modes: $valid_modes"
@@ -107,8 +110,9 @@ set overwrite_prj      0
 
 source $manifest
 
-set prj_dir   [file join $build_dir $prj_name]
-set prjx_file [file join $prj_dir "${prj_name}.prjx"]
+set prj_dir    [file join $build_dir $prj_name]
+set prjx_file  [file join $prj_dir "${prj_name}.prjx"]
+set fw_exp_dir [file join $prj_dir "export" "firmware"]
 
 proc set_tool_constraints {tool module_root module_short file_list} {
     if {[llength $file_list] == 0} {
@@ -140,6 +144,36 @@ proc run_stage {tool_name {params ""}} {
         }
     }
     run_tool -name $tool_name
+}
+
+proc do_export_firmware {} {
+    global fw_exp_dir prj_dir
+    puts "INFO: Exporting firmware configuration (drivers_config) to: $fw_exp_dir"
+    file delete -force $fw_exp_dir
+    file mkdir $fw_exp_dir
+
+    # Export raw firmware / drivers_config without generating an IDE workspace (-create_project 0)
+    if {[catch {
+        export_firmware \
+            -export_dir $fw_exp_dir \
+            -create_project 0 \
+            -software_ide {SoftConsole}
+    } err1]} {
+        puts "INFO: Retrying export_firmware with minimal -export_dir syntax ($err1)..."
+        if {[catch {
+            export_firmware -export_dir $fw_exp_dir
+        } err2]} {
+            # Fallback check: Libero also generates <prj_dir>/firmware/drivers_config during SmartDesign generation
+            set internal_cfg [file join $prj_dir "firmware" "drivers_config" "sys_config" "sys_config.c"]
+            if {[file exists $internal_cfg]} {
+                puts "WARNING: export_firmware Tcl command note ($err2); using generated [file join $prj_dir firmware drivers_config]"
+                file copy -force [file join $prj_dir "firmware" "drivers_config"] $fw_exp_dir
+            } else {
+                error "export_firmware failed: $err2"
+            }
+        }
+    }
+    puts "INFO: Firmware configuration exported successfully -> [file join $fw_exp_dir drivers_config]"
 }
 
 proc create_and_wire_project {} {
@@ -264,7 +298,14 @@ if {[file exists $prjx_file]} {
 }
 
 switch -- $run_mode {
-    "CREATE" { }
+    "CREATE" {
+        catch { do_export_firmware }
+        save_project
+    }
+    "EXPORT_FIRMWARE" {
+        do_export_firmware
+        save_project
+    }
     "SYNTHESIZE" {
         run_stage "SYNTHESIZE"
         save_project
@@ -288,12 +329,14 @@ switch -- $run_mode {
             run_stage "GENERATE_FPGA_ARRAY_DATA"
         }
         catch { run_stage "GENERATEPROGRAMMINGFILE" }
+        do_export_firmware
         save_project
     }
     "PROGRAM" {
         run_stage "SYNTHESIZE"
         run_stage "PLACEROUTE"
         run_stage "PROGRAMDEVICE" {prog_action:PROGRAM}
+        do_export_firmware
         save_project
     }
     "ALL" {
@@ -305,6 +348,7 @@ switch -- $run_mode {
         }
         catch { run_stage "GENERATEPROGRAMMINGFILE" }
         run_stage "PROGRAMDEVICE" {prog_action:PROGRAM}
+        do_export_firmware
         save_project
     }
 }

@@ -14,6 +14,7 @@ Demonstrates concurrent use of two independent hardware timers on the SmartFusio
 Works on **all** Creative Board FPGA designs (`100 MHz` `M3_CLK` / `PCLK0`):
 - `DESIGN=basic`
 - `DESIGN=ili9488_maxtouch`
+- `DESIGN=ili9488_maxtouch_ddr` *(with `make fpga-copy-fw` + `MEM=envm`)*
 - `DESIGN=hx8347d_xpt2046`
 
 ---

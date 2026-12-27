@@ -14,6 +14,7 @@ Combines the transport-independent `dev::ymodem` receiver (`SOH` 128-byte & `STX
 Works on **all** Creative Board FPGA designs (`MMUART0` + `MSS_SPI0` flash are present in every design):
 - `DESIGN=basic`
 - `DESIGN=ili9488_maxtouch`
+- `DESIGN=ili9488_maxtouch_ddr` *(with `make fpga-copy-fw` + `MEM=envm`)*
 - `DESIGN=hx8347d_xpt2046`
 
 ---
